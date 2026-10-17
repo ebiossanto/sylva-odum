@@ -1,0 +1,468 @@
+//! Sylva P0 — World State
+//!
+//! Topologia do mundo: regiões, localidades, enlaces e estado global.
+
+pub mod snapshot;
+
+use serde::{Deserialize, Serialize};
+use sylva_domain::{DomainError, RegionId, Tick, WorldId, WorldState};
+use sylva_soil::{SoilProfile, SoilType};
+use std::collections::HashMap;
+#[allow(unused_imports)]
+use sylva_domain::SuccessionState;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RegionType {
+    Sensory,
+    Cognitive,
+    Memory,
+    Metabolic,
+}
+
+impl RegionType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sensory => "SENSORY",
+            Self::Cognitive => "COGNITIVE",
+            Self::Memory => "MEMORY",
+            Self::Metabolic => "METABOLIC",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LocationStatus {
+    Active,
+    Stressed,
+    Isolated,
+    Failed,
+}
+
+impl LocationStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "ACTIVE",
+            Self::Stressed => "STRESSED",
+            Self::Isolated => "ISOLATED",
+            Self::Failed => "FAILED",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LinkStatus {
+    Active,
+    Degraded,
+    Partitioned,
+    Failed,
+}
+
+impl LinkStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "ACTIVE",
+            Self::Degraded => "DEGRADED",
+            Self::Partitioned => "PARTITIONED",
+            Self::Failed => "FAILED",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Region {
+    pub region_id: RegionId,
+    pub name: String,
+    pub region_type: RegionType,
+    pub succession_state: sylva_domain::SuccessionState,
+    pub maturity_micro: u32,
+    pub policy_version: u64,
+    pub version: u64,
+}
+
+impl Region {
+    pub fn new(region_id: RegionId, name: impl Into<String>, region_type: RegionType) -> Self {
+        Self {
+            region_id,
+            name: name.into(),
+            region_type,
+            succession_state: sylva_domain::SuccessionState::Developing,
+            maturity_micro: 0,
+            policy_version: 1,
+            version: 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Location {
+    pub location_id: sylva_domain::LocationId,
+    pub region_id: RegionId,
+    pub soil_id: String,
+    pub name: String,
+    pub elevation: u32,
+    pub pressure_micro: u32,
+    pub status: LocationStatus,
+    pub version: u64,
+}
+
+impl Location {
+    pub fn new(
+        location_id: sylva_domain::LocationId,
+        region_id: RegionId,
+        soil_id: impl Into<String>,
+        name: impl Into<String>,
+    ) -> Self {
+        Self {
+            location_id,
+            region_id,
+            soil_id: soil_id.into(),
+            name: name.into(),
+            elevation: 0,
+            pressure_micro: 0,
+            status: LocationStatus::Active,
+            version: 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Link {
+    pub link_id: String,
+    pub source_location_id: sylva_domain::LocationId,
+    pub target_location_id: sylva_domain::LocationId,
+    pub latency_ticks: u64,
+    pub capacity: u64,
+    pub reliability_micro: u32,
+    pub trust_cost_micro: u32,
+    pub semantic_cost_micro: u32,
+    pub status: LinkStatus,
+    pub bidirectional: bool,
+    pub version: u64,
+}
+
+impl Link {
+    pub fn new(
+        link_id: impl Into<String>,
+        source: sylva_domain::LocationId,
+        target: sylva_domain::LocationId,
+        bidirectional: bool,
+    ) -> Self {
+        Self {
+            link_id: link_id.into(),
+            source_location_id: source,
+            target_location_id: target,
+            latency_ticks: 1,
+            capacity: 1000,
+            reliability_micro: 999_000,
+            trust_cost_micro: 0,
+            semantic_cost_micro: 0,
+            status: LinkStatus::Active,
+            bidirectional,
+            version: 1,
+        }
+    }
+
+    /// Calculate effective ecological distance.
+    pub fn ecological_distance(&self) -> f64 {
+        let network_cost = self.latency_ticks as f64;
+        let semantic_cost = self.semantic_cost_micro as f64 / 1_000_000.0;
+        let trust_cost = self.trust_cost_micro as f64 / 1_000_000.0;
+        let economic_cost = 1.0 / (self.capacity as f64 + 1.0);
+        let reliability_factor = 1.0 - (self.reliability_micro as f64 / 1_000_000.0);
+        network_cost + semantic_cost + trust_cost + economic_cost + reliability_factor
+    }
+}
+
+/// The complete world state.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct World {
+    pub world_id: WorldId,
+    pub name: String,
+    pub seed: u64,
+    pub current_tick: Tick,
+    pub state: WorldState,
+    pub config_json: String,
+    pub config_digest: String,
+    pub regions: HashMap<RegionId, Region>,
+    pub locations: HashMap<sylva_domain::LocationId, Location>,
+    pub links: HashMap<String, Link>,
+    pub soils: HashMap<String, SoilProfile>,
+}
+
+impl World {
+    pub fn new(world_id: WorldId, name: impl Into<String>, seed: u64, config_json: impl Into<String>) -> Self {
+        let config_json = config_json.into();
+        let config_digest = sylva_domain::sha256_hex(config_json.as_bytes());
+        Self {
+            world_id,
+            name: name.into(),
+            seed,
+            current_tick: Tick::new(0),
+            state: WorldState::Created,
+            config_json: config_json.into(),
+            config_digest,
+            regions: HashMap::new(),
+            locations: HashMap::new(),
+            links: HashMap::new(),
+            soils: HashMap::new(),
+        }
+    }
+
+    pub fn add_region(&mut self, region: Region) -> Result<(), DomainError> {
+        if self.regions.contains_key(&region.region_id) {
+            return Err(DomainError::InvalidConfiguration(format!(
+                "region {} already exists", region.region_id.0
+            )));
+        }
+        self.regions.insert(region.region_id.clone(), region);
+        Ok(())
+    }
+
+    pub fn add_location(&mut self, location: Location) -> Result<(), DomainError> {
+        if self.locations.contains_key(&location.location_id) {
+            return Err(DomainError::InvalidConfiguration(format!(
+                "location {} already exists", location.location_id.0
+            )));
+        }
+        if !self.regions.contains_key(&location.region_id) {
+            return Err(DomainError::InvalidConfiguration(format!(
+                "region {} does not exist", location.region_id.0
+            )));
+        }
+        self.locations.insert(location.location_id.clone(), location);
+        Ok(())
+    }
+
+    pub fn add_link(&mut self, link: Link) -> Result<(), DomainError> {
+        if self.links.contains_key(&link.link_id) {
+            return Err(DomainError::InvalidConfiguration(format!(
+                "link {} already exists", link.link_id
+            )));
+        }
+        if !self.locations.contains_key(&link.source_location_id) {
+            return Err(DomainError::InvalidConfiguration(format!(
+                "source location {} does not exist", link.source_location_id.0
+            )));
+        }
+        if !self.locations.contains_key(&link.target_location_id) {
+            return Err(DomainError::InvalidConfiguration(format!(
+                "target location {} does not exist", link.target_location_id.0
+            )));
+        }
+        self.links.insert(link.link_id.clone(), link);
+        Ok(())
+    }
+
+    pub fn add_soil(&mut self, soil: SoilProfile) -> Result<(), DomainError> {
+        if self.soils.contains_key(&soil.soil_id) {
+            return Err(DomainError::InvalidConfiguration(format!(
+                "soil {} already exists", soil.soil_id
+            )));
+        }
+        self.soils.insert(soil.soil_id.clone(), soil);
+        Ok(())
+    }
+
+    /// Validate world topology.
+    pub fn validate_topology(&self) -> Result<(), DomainError> {
+        if self.regions.is_empty() {
+            return Err(DomainError::InvalidConfiguration("world has no regions".into()));
+        }
+        if self.locations.is_empty() {
+            return Err(DomainError::InvalidConfiguration("world has no locations".into()));
+        }
+        // Check all locations have valid soil
+        for loc in self.locations.values() {
+            if !self.soils.contains_key(&loc.soil_id) {
+                return Err(DomainError::InvalidConfiguration(format!(
+                    "location {} references unknown soil {}", loc.name, loc.soil_id
+                )));
+            }
+        }
+        // Check all links reference valid locations
+        for link in self.links.values() {
+            if !self.locations.contains_key(&link.source_location_id) {
+                return Err(DomainError::InvalidConfiguration(format!(
+                    "link {} references unknown source {}", link.link_id, link.source_location_id.0
+                )));
+            }
+            if !self.locations.contains_key(&link.target_location_id) {
+                return Err(DomainError::InvalidConfiguration(format!(
+                    "link {} references unknown target {}", link.link_id, link.target_location_id.0
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Get all locations in a region.
+    pub fn locations_in_region(&self, region_id: &RegionId) -> Vec<&Location> {
+        self.locations.values().filter(|l| &l.region_id == region_id).collect()
+    }
+
+    /// Get all links connected to a location.
+    pub fn links_for_location(&self, location_id: &sylva_domain::LocationId) -> Vec<&Link> {
+        self.links.values().filter(|l| {
+            &l.source_location_id == location_id || &l.target_location_id == location_id
+        }).collect()
+    }
+
+    /// Advance world state to Running.
+    pub fn start(&mut self) -> Result<(), DomainError> {
+        if self.state != WorldState::Created && self.state != WorldState::Paused {
+            return Err(DomainError::InvalidStateTransition {
+                from: self.state.as_str().to_string(),
+                to: "RUNNING".into(),
+            });
+        }
+        self.state = WorldState::Running;
+        Ok(())
+    }
+
+    pub fn pause(&mut self) -> Result<(), DomainError> {
+        if self.state != WorldState::Running {
+            return Err(DomainError::InvalidStateTransition {
+                from: self.state.as_str().to_string(),
+                to: "PAUSED".into(),
+            });
+        }
+        self.state = WorldState::Paused;
+        Ok(())
+    }
+}
+
+/// Configuration for creating a standard P0 world.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WorldConfig {
+    pub name: String,
+    pub seed: u64,
+    pub regions: Vec<RegionConfig>,
+    pub locations_per_region: usize,
+    pub links: Vec<(String, String, bool)>,
+    pub soils: Vec<SoilConfig>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RegionConfig {
+    pub name: String,
+    pub region_type: RegionType,
+    pub soil_type: SoilType,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SoilConfig {
+    pub name: String,
+    pub soil_type: SoilType,
+    pub compute: u64,
+    pub memory: u64,
+    pub energy: u64,
+    pub bandwidth: u64,
+    pub reliability: u32,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sylva_domain::MicroRatio;
+
+
+    fn create_test_world() -> World {
+        let mut world = World::new(WorldId("world_test_01".into()), "test", 1001, "{}");
+
+        // Add soils
+        world.add_soil(SoilProfile::new(
+            "soil_rich", SoilType::Rich, 1_000_000, 1_000_000, 1_000_000, 1_000_000,
+            MicroRatio::new(999_000).unwrap(),
+        ).unwrap()).unwrap();
+
+        world.add_soil(SoilProfile::new(
+            "soil_shallow", SoilType::Shallow, 100_000, 100_000, 100_000, 100_000,
+            MicroRatio::new(980_000).unwrap(),
+        ).unwrap()).unwrap();
+
+        // Add regions
+        world.add_region(Region::new(
+            RegionId("region_sensory".into()), "sensory", RegionType::Sensory
+        )).unwrap();
+        world.add_region(Region::new(
+            RegionId("region_cognitive".into()), "cognitive", RegionType::Cognitive
+        )).unwrap();
+
+        // Add locations
+        world.add_location(Location::new(
+            sylva_domain::LocationId("loc_01".into()),
+            RegionId("region_sensory".into()),
+            "soil_shallow",
+            "sensor_01",
+        )).unwrap();
+
+        world.add_location(Location::new(
+            sylva_domain::LocationId("loc_02".into()),
+            RegionId("region_cognitive".into()),
+            "soil_rich",
+            "cog_01",
+        )).unwrap();
+
+        // Add link
+        world.add_link(Link::new(
+            "link_01",
+            sylva_domain::LocationId("loc_01".into()),
+            sylva_domain::LocationId("loc_02".into()),
+            true,
+        )).unwrap();
+
+        world
+    }
+
+    #[test]
+    fn world_creation() {
+        let world = create_test_world();
+        assert_eq!(world.regions.len(), 2);
+        assert_eq!(world.locations.len(), 2);
+        assert_eq!(world.links.len(), 1);
+    }
+
+    #[test]
+    fn validate_topology_ok() {
+        let world = create_test_world();
+        assert!(world.validate_topology().is_ok());
+    }
+
+    #[test]
+    fn validate_topology_fails_empty() {
+        let world = World::new(WorldId("w1".into()), "empty", 1, "{}");
+        assert!(world.validate_topology().is_err());
+    }
+
+    #[test]
+    fn start_pause_transitions() {
+        let mut world = create_test_world();
+        assert!(world.start().is_ok());
+        assert_eq!(world.state, WorldState::Running);
+        assert!(world.pause().is_ok());
+        assert_eq!(world.state, WorldState::Paused);
+        assert!(world.start().is_ok());
+        assert_eq!(world.state, WorldState::Running);
+    }
+
+    #[test]
+    fn ecological_distance() {
+        let link = Link::new(
+            "l1",
+            sylva_domain::LocationId("a".into()),
+            sylva_domain::LocationId("b".into()),
+            true,
+        );
+        let d = link.ecological_distance();
+        assert!(d > 0.0);
+    }
+
+    #[test]
+    fn duplicate_region_fails() {
+        let mut world = create_test_world();
+        let result = world.add_region(Region::new(
+            RegionId("region_sensory".into()), "duplicate", RegionType::Sensory
+        ));
+        assert!(result.is_err());
+    }
+}

@@ -1,0 +1,65 @@
+{
+  "name": "sylva-p0-minimal",
+  "seed": 1001,
+  "configuration": {
+    "regions": 4,
+    "locations": 12,
+    "initial_ecoids": 50,
+    "tick_limit": 2000
+  },
+  "regions_config": [
+    {
+      "name": "sensory",
+      "type": "SENSORY",
+      "soil": "INTERMEDIATE"
+    },
+    {
+      "name": "cognitive",
+      "type": "COGNITIVE",
+      "soil": "RICH"
+    },
+    {
+      "name": "memory",
+      "type": "MEMORY",
+      "soil": "INTERMEDIATE"
+    },
+    {
+      "name": "metabolic",
+      "type": "METABOLIC",
+      "soil": "SHALLOW"
+    }
+  ],
+  "soils": {
+    "RICH": {
+      "compute_capacity": 1000000,
+      "memory_capacity": 1000000,
+      "energy_capacity": 1000000,
+      "bandwidth_capacity": 1000000,
+      "reliability_micro": 999000
+    },
+    "INTERMEDIATE": {
+      "compute_capacity": 500000,
+      "memory_capacity": 500000,
+      "energy_capacity": 500000,
+      "bandwidth_capacity": 500000,
+      "reliability_micro": 995000
+    },
+    "SHALLOW": {
+      "compute_capacity": 100000,
+      "memory_capacity": 100000,
+      "energy_capacity": 100000,
+      "bandwidth_capacity": 100000,
+      "reliability_micro": 980000
+    }
+  },
+  "initial_species_distribution": {
+    "PRODUCER": 12,
+    "CONSUMER": 12,
+    "DECOMPOSER": 8,
+    "MUTUALIST": 8,
+    "DEFENDER": 6,
+    "PIONEER": 4
+  },
+  "resources": ["ENERGY", "COMPUTE", "MEMORY", "BANDWIDTH", "KNOWLEDGE"],
+  "policy_id": "policy_sylva_p0_default"
+}

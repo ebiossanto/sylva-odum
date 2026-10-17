@@ -1,0 +1,9 @@
+[package]
+name = "sylva-clock"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+sylva-domain = { path = "../sylva-domain" }

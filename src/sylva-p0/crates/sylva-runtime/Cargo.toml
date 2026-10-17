@@ -1,0 +1,15 @@
+[package]
+name = "sylva-runtime"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+sylva-domain = { path = "../sylva-domain" }
+sylva-clock = { path = "../sylva-clock" }
+sylva-world = { path = "../sylva-world" }
+sylva-soil = { path = "../sylva-soil" }
+sylva-ecoid = { path = "../sylva-ecoid" }
+sylva-species = { path = "../sylva-species" }

@@ -1,0 +1,13 @@
+# Artefatos de build (Cargo)
+target/
+**/target/
+
+# Material de referência com direitos autorais (mantido apenas local)
+Fundamentos_de_ecologia_odum.pdf
+
+# Sistema / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
