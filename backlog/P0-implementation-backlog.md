@@ -179,3 +179,59 @@
 - [ ] **P0.11.8** — Executar campanha completa E0–E10
 
 **Critério de saída**: Cada resultado reproduzível por `experiment_id + run_id + seed + configuration_digest + policy_digest + simulator_version`.
+
+---
+
+## Itens de Literatura — Odum, *Fundamentos de Ecologia* (6.ª ed.)
+
+> Derivados da revisão do livro de referência (ver `docs/referencias/Odum_Fundamentos_Excertos.md`).
+> Não contradizem a proposta; estendem métricas e experimentos com conceitos consagrados de ecologia de ecossistemas.
+> Cada item tem descrição, critério de aceitação e dependências, conforme o cabeçalho deste backlog.
+
+- [ ] **P0.Od.1** — Implementar razão P/R por região como índice de maturidade
+  - *Conceito*: Odum (p. 406): "P/R se aproxima de 1 à medida que a sucessão progride... um excelente índice funcional da maturidade relativa do sistema".
+  - *O quê*: razão entre utilidade produzida (P) e custo de manutenção (R) por região por tick; em regiões degradadas começa abaixo de 1 (sucessão heterotrófica) e converge para 1 na recuperação.
+  - *Critério de aceitação*: métrica exportada por região e tick; correlaciona-se com `succession_state`; E3 reporta P/R por estágio de sucessão.
+  - *Dependências*: Fase 8 (estados de sucessão), Fase 11 (agregações). Alimenta a métrica de maturidade `M_r` (Proposta §14).
+
+- [ ] **P0.Od.2** — Mapear o Quadro 9-1 (24 atributos do desenvolvimento) a métricas Sylva
+  - *Conceito*: modelo tabular de Odum (pp. 405–406) comparando fases jovens e maduras do ecossistema.
+  - *O quê*: tabela de rastreabilidade atributo → métrica Sylva (existente ou a criar); identifica lacunas mensuráveis de uma vez.
+  - *Critério de aceitação*: documento de rastreabilidade cobrindo os 24 atributos; E3 e o relatório de métricas citam a tabela.
+  - *Dependências*: Fase 11.
+
+- [ ] **P0.Od.3** — Testar efeito de bordadura (nova hipótese H8)
+  - *Conceito*: Odum (p. 250): no ecotono — transição entre comunidades — número de espécies e densidade tendem a ser maiores que nas comunidades vizinhas ("efeito de bordadura").
+  - *O quê*: métrica de diversidade nas fronteiras entre regiões vs. interior; hipótese H8: "fronteiras funcionais entre regiões suportam diversidade funcional maior que o interior, ao mesmo custo total".
+  - *Critério de aceitação*: comparação pareada borda/interior no experimento (extensão de E3 ou experimento novo); H8 registrada na Proposta §18 ao lado de H1–H7.
+  - *Dependências*: Fase 8, Fase 11.
+
+- [ ] **P0.Od.4** — Implementar índice de dominância e predição sob tensão
+  - *Conceito*: Odum (p. 235): sob tensão a curva de diversidade se achatava — concentração de dominância em poucas espécies tolerantes; diversidade alta em sistemas controlados biologicamente, baixa em controlados fisicamente.
+  - *O quê*: índice de dominância (fração da capacidade total detida pelo tipo funcional mais abundante) + predição direcional verificável: sob perturbação forte, dominância sobe e riqueza funcional cai.
+  - *Critério de aceitação*: métrica por região e tick; H1 passa a ter resultado quantitativo (dominância × recuperação), não apenas comparação binária.
+  - *Dependências*: Fase 11. Complementa H1.
+
+- [ ] **P0.Od.5** — Adicionar zona ótima às tolerâncias e corrigir assimetria do stress
+  - *Conceito*: Shelford (pp. 169–170): cada fator tem mínimo, máximo e faixa ótima de tolerância.
+  - *O quê*: faixa ótima por dimensão em `ToleranceProfile` (energia, compute, memória) com curva de aptidão gradual; corrigir `stress_level` para punir excesso também em compute e memória (hoje só em energia).
+  - *Critério de aceitação*: `stress_level` trata min/max simetricamente em todas as dimensões; teste de unidade cobrindo excesso de compute/memória; indivíduos na zona ótima têm aptidão máxima.
+  - *Dependências*: nenhuma — melhoria direta em `sylva-ecoid/tolerance.rs` (Fase 2, já concluída). **Pronto para implementar agora.**
+
+- [ ] **P0.Od.6** — Implementar regulação logística densidade-dependente
+  - *Conceito*: Odum (p. 292): crescimento em J até a resistência ambiental tornar-se efetiva; forma sigmoide converge para a capacidade de sustentação K.
+  - *O quê*: limite logístico de ecóides por região usando as `*_capacity` do solo como K; custo de competição crescente com a densidade (complementa o custo de sobreposição das copas, H3).
+  - *Critério de aceitação*: população de ecóides por região segue curva sigmoide sob recursos constantes; teste com crescimento exponencial inicial amortecido até K.
+  - *Dependências*: Fase 8 (colonização e recrutamento).
+
+- [ ] **P0.Od.7** — Implementar razão de fechamento de ciclos
+  - *Conceito*: Odum (Quadro 9-1): ciclos de nutrientes abertos (fase jovem) → fechados (fase madura); papel dos detritos na regeneração cresce com a maturidade.
+  - *O quê*: fração do trabalho/conhecimento que passa pelo caminho de detritos (decompositores da Fase 6) em vez de recursos virgens; reportada por região e estágio.
+  - *Critério de aceitação*: métrica exportável; regiões maduras mostram fração maior que regiões jovens no E3; mede H7 com a linguagem do próprio Odum.
+  - *Dependências*: Fase 6, Fase 11.
+
+- [ ] **P0.Od.8** — Adotar critérios de avaliação de modelo (realismo, precisão, generalidade)
+  - *Conceito*: Odum (Cap. 10, pp. 447–448): modelos avaliam-se por três metas — realismo, precisão e generalidade; "o fracasso de um modelo para prever a alteração é em si mesmo útil".
+  - *O quê*: rubrica de três critérios nos relatórios de experimento (Fase 11); cada experimento declara explicitamente os trade-offs assumidos.
+  - *Critério de aceitação*: template de relatório com os três campos; a campanha E0–E10 produz avaliação por experimento.
+  - *Dependências*: Fase 11.
