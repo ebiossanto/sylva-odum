@@ -9,3 +9,4 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 sylva-domain = { path = "../sylva-domain" }
 sylva-clock = { path = "../sylva-clock" }
+sylva-leaf = { path = "../sylva-leaf" }

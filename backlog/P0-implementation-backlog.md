@@ -87,11 +87,11 @@
 
 ## Fase 5: Folhas e Perturbação de Vento
 
-- [ ] **P0.5.1** — Implementar folhas (`LeafState`)
-- [ ] **P0.5.2** — Implementar cálculo de pressão de abscisão
-- [ ] **P0.5.3** — Implementar descarte seguro (respeitar redundância mínima)
-- [ ] **P0.5.4** — Implementar regeneração de folhas
-- [ ] **P0.5.5** — Liberar experimento E1
+- [x] **P0.5.1** — Implementar folhas (`LeafState`) — *integrado*: `sylva_leaf::Leaf` com `state: LeafState` + `function_id`; `EcoidState.leaves: Vec<Leaf>` (sylva-ecoid) ✔
+- [x] **P0.5.2** — Implementar cálculo de pressão de abscisão — *integrado*: `EcoidState::abscission_pressure_of()` + `sylva_leaf::abscission_pressure` ✔
+- [x] **P0.5.3** — Implementar descarte seguro (respeitar redundância mínima) — *integrado*: `EcoidState::shed_leaves(wind, min_redundancy)` ✔
+- [x] **P0.5.4** — Implementar regeneração de folhas — *integrado*: `EcoidState::regenerate_leaves()` ✔
+- [ ] **P0.5.5** — Liberar experimento E1 — *scaffolding*: experimento numérico em `sylva-leaf` (5 testes); integração com Ecoid/World pendente para E1 end-to-end
 
 **Critério de saída**: Descarte preferencial de folhas pouco úteis; preservação de redundância mínima; saturação natural; regeneração após redução do vento.
 
@@ -112,6 +112,8 @@
 ---
 
 ## Fase 7: Micélio e Anti-entropia
+
+> *Scaffolding de integração (Fase 5/7/11):* `sylva-mycelium` ganhou `MyceliumNode`, `ResourceSummary`, `MyceliumNetwork` (register/get/diff/reconcile) — base para Fase 7. Integração com Region/World pendente.
 
 - [ ] **P0.7.1** — Implementar nó micelial
 - [ ] **P0.7.2** — Implementar resumo de recursos e digest
@@ -168,6 +170,8 @@
 ---
 
 ## Fase 11: Métricas e Campanha Experimental
+
+> *Scaffolding de integração (Fase 5/7/11):* `sylva-metrics` criado com `TimeSeries`, `MetricsAggregator` (incremental), `Checkpoint`, `export_csv`/`export_json` — base para Fase 11. Integração com World pendente.
 
 - [ ] **P0.11.1** — Implementar agregações incrementais
 - [ ] **P0.11.2** — Implementar séries temporais

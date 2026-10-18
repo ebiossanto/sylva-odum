@@ -10,14 +10,30 @@
 use serde::{Deserialize, Serialize};
 use sylva_domain::rng::SylvaRng;
 
+/// Estado de uma folha (processo temporário).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum LeafState {
+    #[default]
+    Active,
+    Shedding,
+    Shed,
+    Regenerating,
+}
+
 /// Uma folha = um processo temporário (hipótese/tarefa) com valor e custo.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Leaf {
     pub utility: f64,
     pub sensitivity: f64,
     pub cost: f64,
     pub age: u64,
     pub critical: bool,
+    /// Função servida por esta folha (para cálculo de redundância).
+    #[serde(default)]
+    pub function_id: String,
+    /// Estado da folha no ciclo de vida.
+    #[serde(default)]
+    pub state: LeafState,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -82,6 +98,8 @@ fn make_leaf(seed: u64, index: usize, critical: bool) -> Leaf {
         cost,
         age,
         critical,
+        function_id: String::new(),
+        state: LeafState::Active,
     }
 }
 
@@ -367,6 +385,8 @@ mod tests {
             cost: 0.9,
             age: 4,
             critical: false,
+            function_id: String::new(),
+            state: LeafState::Active,
         };
         let high_value = Leaf {
             utility: 0.9,
@@ -374,6 +394,8 @@ mod tests {
             cost: 0.1,
             age: 0,
             critical: true,
+            function_id: String::new(),
+            state: LeafState::Active,
         };
         let p_low = abscission_pressure(&low_value, 1.0, 1.0, 0.02, 1.0, 0.5, 0.5, 1.0);
         let p_high = abscission_pressure(&high_value, 1.0, 1.0, 0.02, 1.0, 0.5, 0.5, 1.0);

@@ -77,6 +77,9 @@ pub struct Region {
     pub maturity_micro: u32,
     pub policy_version: u64,
     pub version: u64,
+    /// Nível de vento/perturbação ambiental (0.0 = calmo, 1.0 = tempestade).
+    #[serde(default)]
+    pub wind_level: f64,
 }
 
 impl Region {
@@ -89,6 +92,7 @@ impl Region {
             maturity_micro: 0,
             policy_version: 1,
             version: 1,
+            wind_level: 0.0,
         }
     }
 }
@@ -216,6 +220,20 @@ impl World {
         }
         self.regions.insert(region.region_id.clone(), region);
         Ok(())
+    }
+
+    /// Define o nível de vento/perturbação em todas as regiões.
+    pub fn set_wind(&mut self, level: f64) {
+        let level = level.clamp(0.0, 1.0);
+        for region in self.regions.values_mut() {
+            region.wind_level = level;
+            region.version += 1;
+        }
+    }
+
+    /// Nível de vento de uma região (0.0 se inexistente).
+    pub fn wind_level(&self, region_id: &RegionId) -> f64 {
+        self.regions.get(region_id).map(|r| r.wind_level).unwrap_or(0.0)
     }
 
     pub fn add_location(&mut self, location: Location) -> Result<(), DomainError> {

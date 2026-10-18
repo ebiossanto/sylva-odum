@@ -1,11 +1,12 @@
-//! Sylva P0 — Micélio e escalas temporais (Fase 7, hipótese H5).
+﻿//! Sylva P0 â€” MicÃ©lio e escalas temporais (Fase 7, hipÃ³tese H5).
 //!
-//! Separação de escalas temporais: processos rápidos (folhas, tarefas) e
-//! processos lentos (micélio adaptativo, taxa ε). Hipótese H5: separar as
-//! escalas reduz oscilações de baixa frequência sob perturbações periódicas.
+//! SeparaÃ§Ã£o de escalas temporais: processos rÃ¡pidos (folhas, tarefas) e
+//! processos lentos (micÃ©lio adaptativo, taxa Îµ). HipÃ³tese H5: separar as
+//! escalas reduz oscilaÃ§Ãµes de baixa frequÃªncia sob perturbaÃ§Ãµes periÃ³dicas.
 //! (`docs/ideas/05-pendencias.md`.)
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TimescaleReport {
@@ -17,8 +18,148 @@ pub struct TimescaleReport {
     pub n_ticks: u64,
 }
 
-/// Simula a capacidade do sistema sob perturbação periódica, com micélio
-/// adaptando na taxa `epsilon`. Retorna a série de capacidades e as métricas.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResourceSummary {
+    pub region_id: String,
+    pub total_energy: u64,
+    pub total_compute: u64,
+    pub total_memory: u64,
+    pub ecoid_count: u64,
+    pub digest: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MyceliumNode {
+    pub region_id: String,
+    pub summary: ResourceSummary,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct MyceliumNetwork {
+    pub nodes: HashMap<String, MyceliumNode>,
+}
+
+impl MyceliumNetwork {
+    pub fn new() -> Self {
+        Self {
+            nodes: HashMap::new(),
+        }
+    }
+
+    pub fn register(&mut self, node: MyceliumNode) {
+        self.nodes.insert(node.region_id.clone(), node);
+    }
+
+    pub fn get(&self, region_id: &str) -> Option<&MyceliumNode> {
+        self.nodes.get(region_id)
+    }
+
+    /// Chaves de resumo que diferem entre dois nÃ³s (anti-entropia diferencial).
+    pub fn diff(&self, a: &str, b: &str) -> Vec<String> {
+        let (Some(na), Some(nb)) = (self.nodes.get(a), self.nodes.get(b)) else {
+            return vec![];
+        };
+        let mut diffs = Vec::new();
+        if na.summary.total_energy != nb.summary.total_energy {
+            diffs.push("energy".to_string());
+        }
+        if na.summary.total_compute != nb.summary.total_compute {
+            diffs.push("compute".to_string());
+        }
+        if na.summary.total_memory != nb.summary.total_memory {
+            diffs.push("memory".to_string());
+        }
+        if na.summary.ecoid_count != nb.summary.ecoid_count {
+            diffs.push("ecoid_count".to_string());
+        }
+        if na.summary.digest != nb.summary.digest {
+            diffs.push("digest".to_string());
+        }
+        diffs
+    }
+
+    /// ReconciliaÃ§Ã£o: copia o resumo de `source` para `target`. Retorna true se aplicado.
+    pub fn reconcile(&mut self, target: &str, source: &str) -> bool {
+        if let Some(src) = self.nodes.get(source).cloned() {
+            if let Some(tgt) = self.nodes.get_mut(target) {
+                tgt.summary = src.summary;
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
+}
+
+#[cfg(test)]
+mod network_tests {
+    use super::*;
+
+    fn make_node(region: &str, energy: u64, digest: u64) -> MyceliumNode {
+        MyceliumNode {
+            region_id: region.to_string(),
+            summary: ResourceSummary {
+                region_id: region.to_string(),
+                total_energy: energy,
+                total_compute: 100,
+                total_memory: 200,
+                ecoid_count: 5,
+                digest,
+            },
+        }
+    }
+
+    #[test]
+    fn register_and_get() {
+        let mut net = MyceliumNetwork::new();
+        net.register(make_node("r1", 10, 1));
+        assert_eq!(net.node_count(), 1);
+        assert!(net.get("r1").is_some());
+        assert!(net.get("r2").is_none());
+    }
+
+    #[test]
+    fn diff_detects_differences() {
+        let mut net = MyceliumNetwork::new();
+        net.register(make_node("r1", 10, 1));
+        net.register(make_node("r2", 20, 1));
+        let diffs = net.diff("r1", "r2");
+        assert!(diffs.contains(&"energy".to_string()));
+        assert!(!diffs.contains(&"digest".to_string()));
+    }
+
+    #[test]
+    fn diff_empty_when_identical() {
+        let mut net = MyceliumNetwork::new();
+        net.register(make_node("r1", 10, 1));
+        net.register(make_node("r2", 10, 1));
+        assert!(net.diff("r1", "r2").is_empty());
+    }
+
+    #[test]
+    fn reconcile_copies_summary() {
+        let mut net = MyceliumNetwork::new();
+        net.register(make_node("r1", 10, 1));
+        net.register(make_node("r2", 20, 2));
+        assert!(net.reconcile("r1", "r2"));
+        assert_eq!(net.get("r1").unwrap().summary.total_energy, 20);
+        assert_eq!(net.get("r1").unwrap().summary.digest, 2);
+    }
+
+    #[test]
+    fn reconcile_fails_for_missing_node() {
+        let mut net = MyceliumNetwork::new();
+        net.register(make_node("r1", 10, 1));
+        assert!(!net.reconcile("r1", "r2"));
+        assert!(!net.reconcile("r3", "r1"));
+    }
+}
+
+/// Simula a capacidade do sistema sob perturbaÃ§Ã£o periÃ³dica, com micÃ©lio
+/// adaptando na taxa `epsilon`. Retorna a sÃ©rie de capacidades e as mÃ©tricas.
 pub fn simulate_timescale(
     epsilon: f64,
     n_ticks: u64,
@@ -44,7 +185,7 @@ pub fn simulate_timescale(
             0.0
         };
         let fast_response = disturbance * 0.5;
-        // Processo lento: micélio adapta com taxa epsilon.
+        // Processo lento: micÃ©lio adapta com taxa epsilon.
         mycelium_state += epsilon * (capacity - mycelium_state);
         let slow_response = (mycelium_state - capacity) * 0.3;
         let noise = (next() as f64 / u64::MAX as f64) * 0.02 - 0.01;
@@ -52,7 +193,7 @@ pub fn simulate_timescale(
         capacities.push(capacity);
     }
 
-    // Amplitude de baixa frequência: amplitude da série suavizada (média móvel).
+    // Amplitude de baixa frequÃªncia: amplitude da sÃ©rie suavizada (mÃ©dia mÃ³vel).
     let window = period as usize;
     let smoothed: Vec<f64> = if window > 0 && capacities.len() > window {
         (window..capacities.len())
@@ -72,8 +213,8 @@ pub fn simulate_timescale(
         mx - mn
     };
 
-    // Tempo até convergência: primeiro índice na última parte em que todos os
-    // valores subsequentes estão dentro de 0.05 do valor final.
+    // Tempo atÃ© convergÃªncia: primeiro Ã­ndice na Ãºltima parte em que todos os
+    // valores subsequentes estÃ£o dentro de 0.05 do valor final.
     let final_c = *capacities.last().unwrap_or(&1.0);
     let conv_start = (n_ticks as f64 * 0.9) as usize;
     let mut convergence_time = n_ticks;
@@ -84,8 +225,8 @@ pub fn simulate_timescale(
         }
     }
 
-    // Reorganização: número de saltos grandes de capacidade em um único tick
-    // (proxy de mudanças de regime/estado). Micélio lento → mais suave → menos saltos.
+    // ReorganizaÃ§Ã£o: nÃºmero de saltos grandes de capacidade em um Ãºnico tick
+    // (proxy de mudanÃ§as de regime/estado). MicÃ©lio lento â†’ mais suave â†’ menos saltos.
     let mut large_jumps = 0u64;
     for i in 1..capacities.len() {
         if (capacities[i] - capacities[i - 1]).abs() > 0.05 {
@@ -108,7 +249,7 @@ pub fn simulate_timescale(
     }
 }
 
-/// Roda a comparação para vários valores de epsilon, retornando relatórios.
+/// Roda a comparaÃ§Ã£o para vÃ¡rios valores de epsilon, retornando relatÃ³rios.
 pub fn compare_epsilons(epsilons: &[f64], n_ticks: u64, period: u64, seed: u64) -> Vec<TimescaleReport> {
     epsilons
         .iter()
@@ -126,7 +267,7 @@ mod tests {
         let fast = simulate_timescale(1.0, 5000, 100, 42);
         assert!(
             slow.low_freq_amplitude < 0.5 * fast.low_freq_amplitude,
-            "amplitude lenta {:.4} >= 0.5 * rápida {:.4}",
+            "amplitude lenta {:.4} >= 0.5 * rÃ¡pida {:.4}",
             slow.low_freq_amplitude,
             fast.low_freq_amplitude
         );
@@ -136,17 +277,17 @@ mod tests {
     fn slow_mycelium_reduces_oscillation() {
         let slow = simulate_timescale(0.01, 5000, 100, 42);
         let fast = simulate_timescale(1.0, 5000, 100, 42);
-        // Micélio lento reduz a dispersão da capacidade (oscilação).
+        // MicÃ©lio lento reduz a dispersÃ£o da capacidade (oscilaÃ§Ã£o).
         assert!(
             slow.capacity_std_dev < fast.capacity_std_dev,
-            "std dev lenta {:.4} >= rápida {:.4}",
+            "std dev lenta {:.4} >= rÃ¡pida {:.4}",
             slow.capacity_std_dev,
             fast.capacity_std_dev
         );
-        // E também a amplitude de baixa frequência.
+        // E tambÃ©m a amplitude de baixa frequÃªncia.
         assert!(
             slow.low_freq_amplitude < fast.low_freq_amplitude,
-            "amplitude lenta {:.4} >= rápida {:.4}",
+            "amplitude lenta {:.4} >= rÃ¡pida {:.4}",
             slow.low_freq_amplitude,
             fast.low_freq_amplitude
         );
@@ -156,10 +297,10 @@ mod tests {
     fn convergence_time_not_worse_with_slow_mycelium() {
         let slow = simulate_timescale(0.01, 5000, 100, 42);
         let fast = simulate_timescale(1.0, 5000, 100, 42);
-        // Convergência com micélio lento não deve ser pior que 70% mais lenta.
+        // ConvergÃªncia com micÃ©lio lento nÃ£o deve ser pior que 70% mais lenta.
         assert!(
             slow.convergence_time <= (fast.convergence_time as f64 * 1.7) as u64,
-            "convergência lenta {} > 1.7 * rápida {}",
+            "convergÃªncia lenta {} > 1.7 * rÃ¡pida {}",
             slow.convergence_time,
             fast.convergence_time
         );

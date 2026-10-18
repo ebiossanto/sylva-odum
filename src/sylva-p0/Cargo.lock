@@ -173,6 +173,7 @@ dependencies = [
  "serde_json",
  "sylva-clock",
  "sylva-domain",
+ "sylva-leaf",
  "thiserror",
 ]
 
@@ -182,6 +183,13 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "sylva-domain",
+]
+
+[[package]]
+name = "sylva-metrics"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

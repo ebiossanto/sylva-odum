@@ -32,6 +32,7 @@ pub struct EcoidState {
     pub memory_usage: sylva_domain::ResourceUnits,
     pub compute_usage: sylva_domain::ResourceUnits,
     pub capabilities: Vec<Capability>,
+    pub leaves: Vec<sylva_leaf::Leaf>,
     pub policy_version: u64,
     pub event_clock: u64,
     pub born_tick: Tick,
@@ -62,6 +63,7 @@ impl EcoidState {
             memory_usage: sylva_domain::ResourceUnits::ZERO,
             compute_usage: sylva_domain::ResourceUnits::ZERO,
             capabilities: Vec::new(),
+            leaves: Vec::new(),
             policy_version: 1,
             event_clock: 0,
             born_tick,
@@ -114,6 +116,80 @@ impl EcoidState {
 
     pub fn is_alive(&self) -> bool {
         self.lifecycle_state != LifecycleState::Dead
+    }
+
+    // --- Folhas (Fase 5) ---
+
+    /// Adiciona uma folha (processo temporário) ao ecóide.
+    pub fn add_leaf(&mut self, leaf: sylva_leaf::Leaf) {
+        self.leaves.push(leaf);
+        self.version += 1;
+    }
+
+    /// Número de folhas ativas servindo a função `function_id`.
+    pub fn leaves_of_function(&self, function_id: &str) -> usize {
+        self.leaves
+            .iter()
+            .filter(|l| l.state == sylva_leaf::LeafState::Active && l.function_id == function_id)
+            .count()
+    }
+
+    /// Descarta folhas sob vento, respeitando redundância mínima por função.
+    /// Retorna as folhas descartadas (marcadas como `Shed`).
+    pub fn shed_leaves(&mut self, wind: f64, min_redundancy: usize) -> Vec<sylva_leaf::Leaf> {
+        // Calcula pressão de abscisão por folha ativa.
+        let mut pressures: Vec<(usize, f64)> = self
+            .leaves
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.state == sylva_leaf::LeafState::Active)
+            .map(|(i, l)| {
+                let red = self.leaves_of_function(&l.function_id) as f64;
+                let k = if red > 1.0 { red } else { 1.0 };
+                let p = sylva_leaf::abscission_pressure(l, wind, 1.0, 0.1, 1.0, 0.5, 0.5, k);
+                (i, p)
+            })
+            .collect();
+        // Ordena por pressão decrescente.
+        pressures.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+
+        let mut shed = Vec::new();
+        for (idx, p) in &pressures {
+            if *p <= 0.0 {
+                break;
+            }
+            let fid = self.leaves[*idx].function_id.clone();
+            let current_red = self.leaves_of_function(&fid);
+            // Só descarta se a redundância permanecer >= min_redundancy.
+            if current_red > min_redundancy {
+                self.leaves[*idx].state = sylva_leaf::LeafState::Shed;
+                shed.push(self.leaves[*idx].clone());
+            }
+        }
+        if !shed.is_empty() {
+            self.version += 1;
+        }
+        shed
+    }
+
+    /// Regenera folhas descartadas (marca como Active novamente).
+    pub fn regenerate_leaves(&mut self) {
+        for leaf in self.leaves.iter_mut() {
+            if leaf.state == sylva_leaf::LeafState::Shed {
+                leaf.state = sylva_leaf::LeafState::Active;
+                leaf.age = 0;
+            }
+        }
+        self.version += 1;
+    }
+
+    /// Pressão de abscisão de uma folha específica.
+    pub fn abscission_pressure_of(&self, index: usize, wind: f64) -> Option<f64> {
+        self.leaves.get(index).map(|l| {
+            let red = self.leaves_of_function(&l.function_id) as f64;
+            let k = if red > 1.0 { red } else { 1.0 };
+            sylva_leaf::abscission_pressure(l, wind, 1.0, 0.1, 1.0, 0.5, 0.5, k)
+        })
     }
 
     /// Apply energy cost, potentially changing lifecycle state.
