@@ -212,11 +212,11 @@
   - *Critério de aceitação*: métrica por região e tick; H1 passa a ter resultado quantitativo (dominância × recuperação), não apenas comparação binária.
   - *Dependências*: Fase 11. Complementa H1.
 
-- [ ] **P0.Od.5** — Adicionar zona ótima às tolerâncias e corrigir assimetria do stress
+- [x] **P0.Od.5** — Adicionar zona ótima às tolerâncias e corrigir assimetria do stress
   - *Conceito*: Shelford (pp. 169–170): cada fator tem mínimo, máximo e faixa ótima de tolerância.
   - *O quê*: faixa ótima por dimensão em `ToleranceProfile` (energia, compute, memória) com curva de aptidão gradual; corrigir `stress_level` para punir excesso também em compute e memória (hoje só em energia).
   - *Critério de aceitação*: `stress_level` trata min/max simetricamente em todas as dimensões; teste de unidade cobrindo excesso de compute/memória; indivíduos na zona ótima têm aptidão máxima.
-  - *Dependências*: nenhuma — melhoria direta em `sylva-ecoid/tolerance.rs` (Fase 2, já concluída). **Pronto para implementar agora.**
+  - *Dependências*: nenhuma — melhoria direta em `sylva-ecoid/tolerance.rs` (Fase 2, já concluída). **Implementado** (`ToleranceBand` com `is_optimal`/`stress` simétrico; `optimal_ratio`; 14 testes novos; `cargo test -p sylva-ecoid` → 18/18 ok).
 
 - [ ] **P0.Od.6** — Implementar regulação logística densidade-dependente
   - *Conceito*: Odum (p. 292): crescimento em J até a resistência ambiental tornar-se efetiva; forma sigmoide converge para a capacidade de sustentação K.

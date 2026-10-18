@@ -115,7 +115,7 @@ Componentes: **riqueza** (S), **equidade/uniformidade** (*e*) e índice de **Sha
 2. **Quadro 9-1 como checklist dos experimentos** — mapear os 24 atributos a métricas Sylva; usá-los no E3 (sucessão) e na comparação de fases jovem/madura.
 3. **Efeito de bordadura (H8)** — testar se diversidade é maior nas fronteiras entre regiões; o termo "ecotono" não aparece na Proposta.
 4. **Índice de dominância** — sob tensão, Odum prevê concentração em poucas espécies tolerantes; complementa H1 com uma predição direcional mensurável.
-5. **Onde ótimo na tolerância** — Shelford tem *faixa com zona ótima*, não apenas min/max; e `stress_level` atual pune excesso só em energia (não em compute/memória) — assimetria a corrigir.
+5. **Onde ótimo na tolerância** — Shelford tem *faixa com zona ótima*, não apenas min/max; e `stress_level` atual pune excesso só em energia (não em compute/memória) — assimetria a corrigir. **Implementado em P0.Od.5** (`tolerance.rs`): `ToleranceBand` com `opt_min/opt_max`, `is_optimal`, `stress` simétrico em todas as dimensões e `optimal_ratio`; 18 testes passando.
 6. **Regulação logística densidade-dependente** — aproximar a ocupação de ecóides de uma curva sigmoid até K; o custo de sobreposição das copas (H3) é um análogo espacial, mas falta a regulação populacional.
 7. **Razão de fechamento de ciclos** — fração do trabalho que passa pelo caminho de detritos/reciclagem (mede H7 com a linguagem do Odum: ciclo aberto → fechado).
 8. **Critérios de avaliação de modelo** — realismo/precisão/generalidade (Cap. 10) como rubrica para os relatórios de experimento.

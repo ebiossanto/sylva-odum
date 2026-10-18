@@ -224,6 +224,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "sylva-task"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sylva-clock",
+ "sylva-domain",
+ "sylva-ecoid",
+ "thiserror",
+]
+
+[[package]]
 name = "sylva-world"
 version = "0.1.0"
 dependencies = [
