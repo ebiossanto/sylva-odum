@@ -13,3 +13,8 @@ sylva-world = { path = "../sylva-world" }
 sylva-soil = { path = "../sylva-soil" }
 sylva-ecoid = { path = "../sylva-ecoid" }
 sylva-species = { path = "../sylva-species" }
+sylva-gateway = { path = "../sylva-gateway" }
+sylva-policy = { path = "../sylva-policy" }
+sylva-invariant = { path = "../sylva-invariant" }
+sylva-mycelium = { path = "../sylva-mycelium" }
+sylva-metrics = { path = "../sylva-metrics" }

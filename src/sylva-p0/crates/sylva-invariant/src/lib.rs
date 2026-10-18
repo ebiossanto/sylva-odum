@@ -4,7 +4,6 @@
 //! pelo gateway de efeitos.
 
 use serde::{Deserialize, Serialize};
-use sylva_domain::WorldId;
 use sylva_world::World;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -252,7 +251,7 @@ mod tests {
 
     #[test]
     fn multiple_violations_collected() {
-        let mut w = World::new(WorldId("w".into()), "test", 1, "{}");
+        let w = World::new(WorldId("w".into()), "test", 1, "{}");
         let checker = default_checker();
         // Mundo vazio: viola MIN_REGIONS (e possivelmente outros não, pois sem regiões).
         let violations = checker.check_all(&w);

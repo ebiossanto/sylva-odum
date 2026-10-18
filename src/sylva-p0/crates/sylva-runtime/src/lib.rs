@@ -44,6 +44,7 @@ pub struct Runtime {
     current_tick: Tick,
     total_events: u64,
     snapshots: Vec<Tick>,
+    gateway: sylva_gateway::EffectGateway,
 }
 
 impl Runtime {
@@ -55,6 +56,10 @@ impl Runtime {
             current_tick: Tick::new(0),
             total_events: 0,
             snapshots: Vec::new(),
+            gateway: sylva_gateway::EffectGateway::new(
+                sylva_policy::PolicyEngine::new(sylva_policy::Policy::default_policy()),
+                sylva_invariant::default_checker(),
+            ),
         }
     }
 
@@ -66,6 +71,29 @@ impl Runtime {
     /// Get reference to world.
     pub fn world(&self) -> &World {
         &self.world
+    }
+
+    /// Get mutable reference to world.
+    pub fn world_mut(&mut self) -> &mut World {
+        &mut self.world
+    }
+
+    /// Get reference to the effect gateway.
+    pub fn gateway(&self) -> &sylva_gateway::EffectGateway {
+        &self.gateway
+    }
+
+    /// Get mutable reference to the effect gateway.
+    pub fn gateway_mut(&mut self) -> &mut sylva_gateway::EffectGateway {
+        &mut self.gateway
+    }
+
+    /// Apply an action through the gateway (no state change without authorization).
+    pub fn apply_action(
+        &mut self,
+        proposal: &sylva_policy::ActionProposal,
+    ) -> sylva_gateway::GatewayDecision {
+        self.gateway.authorize(proposal, &self.world, self.current_tick)
     }
 
     /// Advance one tick.
@@ -80,6 +108,10 @@ impl Runtime {
         // Advance tick
         self.current_tick = self.current_tick.next();
         self.total_events += 1;
+
+        // Sync mycelium (anti-entropia) and collect metrics.
+        self.world.sync_mycelium();
+        self.world.collect_metrics();
 
         // Take snapshot if needed
         if let Some(interval) = self.config.snapshot_interval {
