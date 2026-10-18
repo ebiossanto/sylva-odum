@@ -10,3 +10,5 @@ thiserror = { workspace = true }
 sylva-domain = { path = "../sylva-domain" }
 sylva-clock = { path = "../sylva-clock" }
 sylva-soil = { path = "../sylva-soil" }
+sylva-mycelium = { path = "../sylva-mycelium" }
+sylva-metrics = { path = "../sylva-metrics" }

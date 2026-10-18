@@ -13,6 +13,9 @@ members = [
     "crates/sylva-mycelium",
     "crates/sylva-resilience",
     "crates/sylva-metrics",
+    "crates/sylva-policy",
+    "crates/sylva-invariant",
+    "crates/sylva-gateway",
     # Fases 4-11: crates serão adicionados conforme implementados
 ]
 resolver = "2"

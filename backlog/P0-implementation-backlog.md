@@ -71,6 +71,8 @@
 
 ## Fase 4: Fronteira Constitucional e Gateway
 
+> *Scaffolding:* crates `sylva-policy`, `sylva-invariant`, `sylva-gateway` criados com tipos centrais (ActionProposal, Policy/PolicyEngine, Invariant/Violation/InvariantChecker com 5 invariantes padrão, EffectGateway com authorize/reject, reserva atômica e recibo de efeito) e 17 testes. Integração profunda com World/Ecoid e Fase 4 completa ainda pendentes.
+
 - [ ] **P0.4.1** — Implementar propostas de ação
 - [ ] **P0.4.2** — Implementar obrigações
 - [ ] **P0.4.3** — Implementar verificador de invariantes
@@ -113,7 +115,7 @@
 
 ## Fase 7: Micélio e Anti-entropia
 
-> *Scaffolding de integração (Fase 5/7/11):* `sylva-mycelium` ganhou `MyceliumNode`, `ResourceSummary`, `MyceliumNetwork` (register/get/diff/reconcile) — base para Fase 7. Integração com Region/World pendente.
+> *Scaffolding de integração (Fase 5/7/11):* `sylva-mycelium` ganhou `MyceliumNode`, `ResourceSummary`, `MyceliumNetwork` (register/get/diff/reconcile) e integração com `World` (`sync_mycelium`, `mycelium_node`, `region_diff`, `reconcile_regions`) — base para Fase 7. Transferência diferencial e reconciliação após partição ainda pendentes.
 
 - [ ] **P0.7.1** — Implementar nó micelial
 - [ ] **P0.7.2** — Implementar resumo de recursos e digest
@@ -171,7 +173,7 @@
 
 ## Fase 11: Métricas e Campanha Experimental
 
-> *Scaffolding de integração (Fase 5/7/11):* `sylva-metrics` criado com `TimeSeries`, `MetricsAggregator` (incremental), `Checkpoint`, `export_csv`/`export_json` — base para Fase 11. Integração com World pendente.
+> *Scaffolding de integração (Fase 5/7/11):* `sylva-metrics` criado com `TimeSeries`, `MetricsAggregator` (incremental), `Checkpoint`, `export_csv`/`export_json` e integração com `World` (`collect_metrics`, `checkpoint`, `export_metrics_csv/json`) — base para Fase 11. Agregações incrementais e séries temporais completas ainda pendentes.
 
 - [ ] **P0.11.1** — Implementar agregações incrementais
 - [ ] **P0.11.2** — Implementar séries temporais

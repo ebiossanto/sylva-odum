@@ -178,6 +178,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "sylva-gateway"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "sylva-domain",
+ "sylva-invariant",
+ "sylva-policy",
+ "sylva-world",
+ "thiserror",
+]
+
+[[package]]
+name = "sylva-invariant"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "sylva-domain",
+ "sylva-world",
+]
+
+[[package]]
 name = "sylva-leaf"
 version = "0.1.0"
 dependencies = [
@@ -194,6 +215,13 @@ dependencies = [
 
 [[package]]
 name = "sylva-mycelium"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "sylva-policy"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -273,6 +301,8 @@ dependencies = [
  "serde_json",
  "sylva-clock",
  "sylva-domain",
+ "sylva-metrics",
+ "sylva-mycelium",
  "sylva-soil",
  "thiserror",
 ]

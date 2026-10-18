@@ -191,6 +191,10 @@ pub struct World {
     pub locations: HashMap<sylva_domain::LocationId, Location>,
     pub links: HashMap<String, Link>,
     pub soils: HashMap<String, SoilProfile>,
+    /// Rede micelial (anti-entropia) — resumos por região.
+    pub mycelium: sylva_mycelium::MyceliumNetwork,
+    /// Agregador de métricas (Fase 11).
+    pub metrics: sylva_metrics::MetricsAggregator,
 }
 
 impl World {
@@ -209,6 +213,8 @@ impl World {
             locations: HashMap::new(),
             links: HashMap::new(),
             soils: HashMap::new(),
+            mycelium: sylva_mycelium::MyceliumNetwork::new(),
+            metrics: sylva_metrics::MetricsAggregator::new(),
         }
     }
 
@@ -234,6 +240,88 @@ impl World {
     /// Nível de vento de uma região (0.0 se inexistente).
     pub fn wind_level(&self, region_id: &RegionId) -> f64 {
         self.regions.get(region_id).map(|r| r.wind_level).unwrap_or(0.0)
+    }
+
+    // --- Micélio (Fase 7) ---
+
+    /// Sincroniza a rede micelial com o estado atual do mundo: cria/atualiza
+    /// um nó por região, com resumo derivado da região (maturidade, locais).
+    pub fn sync_mycelium(&mut self) {
+        for (rid, region) in &self.regions {
+            let location_count = self
+                .locations
+                .values()
+                .filter(|l| l.region_id == *rid)
+                .count() as u64;
+            let summary = sylva_mycelium::ResourceSummary {
+                region_id: rid.0.clone(),
+                total_energy: region.maturity_micro as u64,
+                total_compute: region.version,
+                total_memory: region.policy_version,
+                ecoid_count: location_count,
+                digest: region.version,
+            };
+            let node = sylva_mycelium::MyceliumNode {
+                region_id: rid.0.clone(),
+                summary,
+            };
+            self.mycelium.register(node);
+        }
+    }
+
+    pub fn mycelium_node(&self, region_id: &RegionId) -> Option<&sylva_mycelium::MyceliumNode> {
+        self.mycelium.get(&region_id.0)
+    }
+
+    pub fn region_diff(&self, a: &RegionId, b: &RegionId) -> Vec<String> {
+        self.mycelium.diff(&a.0, &b.0)
+    }
+
+    pub fn reconcile_regions(&mut self, target: &RegionId, source: &RegionId) -> bool {
+        self.mycelium.reconcile(&target.0, &source.0)
+    }
+
+    // --- Métricas (Fase 11) ---
+
+    /// Coleta métricas incrementais a partir do estado do mundo.
+    pub fn collect_metrics(&mut self) {
+        self.metrics.increment("regions", self.regions.len() as u64);
+        self.metrics.increment("locations", self.locations.len() as u64);
+        self.metrics.increment("links", self.links.len() as u64);
+        self.metrics.increment("soils", self.soils.len() as u64);
+        for region in self.regions.values() {
+            self.metrics
+                .increment(&format!("succession_{}", region.succession_state.as_str()), 1);
+            self.metrics.add("maturity_micro", region.maturity_micro as f64);
+        }
+        self.metrics
+            .record_series("regions", self.current_tick.0, self.regions.len() as f64);
+        self.metrics
+            .record_series("locations", self.current_tick.0, self.locations.len() as f64);
+    }
+
+    /// Cria um checkpoint determinístico do estado atual.
+    pub fn checkpoint(&self) -> sylva_metrics::Checkpoint {
+        let digest = sylva_domain::sha256_hex(
+            format!(
+                "{}:{}:{}",
+                self.world_id.0,
+                self.current_tick.0,
+                self.config_digest
+            )
+            .as_bytes(),
+        );
+        sylva_metrics::Checkpoint::new(self.current_tick.0, digest, self.metrics.clone())
+    }
+
+    /// Exporta métricas como CSV.
+    pub fn export_metrics_csv(&self) -> String {
+        self.metrics.export_csv()
+    }
+
+    /// Exporta métricas como JSON.
+    pub fn export_metrics_json(&self) -> String {
+        self.metrics.export_json()
     }
 
     pub fn add_location(&mut self, location: Location) -> Result<(), DomainError> {

@@ -1,0 +1,9 @@
+[package]
+name = "sylva-invariant"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+sylva-world = { path = "../sylva-world" }
+sylva-domain = { path = "../sylva-domain" }

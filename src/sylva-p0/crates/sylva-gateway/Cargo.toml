@@ -1,0 +1,12 @@
+[package]
+name = "sylva-gateway"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+sylva-domain = { path = "../sylva-domain" }
+sylva-world = { path = "../sylva-world" }
+sylva-policy = { path = "../sylva-policy" }
+sylva-invariant = { path = "../sylva-invariant" }
