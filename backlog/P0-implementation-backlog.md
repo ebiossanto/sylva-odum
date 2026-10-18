@@ -235,3 +235,30 @@
   - *O quê*: rubrica de três critérios nos relatórios de experimento (Fase 11); cada experimento declara explicitamente os trade-offs assumidos.
   - *Critério de aceitação*: template de relatório com os três campos; a campanha E0–E10 produz avaliação por experimento.
   - *Dependências*: Fase 11.
+
+---
+
+## Experimentos de Hipóteses (implementados)
+
+> Módulos autocontidos (crates) que operacionalizam as hipóteses de `docs/ideas/`
+> em código Rust testável, com as métricas e critérios de aceitação/rejeição
+> descritos nos documentos de ideias. A integração com o motor de simulação
+> (Fases 5/7/11) é o próximo passo.
+
+- [x] **P0.H.1** — `sylva-leaf`: descarte adaptativo vs. uniforme (H6, E1)
+  - *Conceito*: Proposta §6 + Babcock et al. 2004 (load shedding); `Z_ℓ = αW s_ℓ + β a_ℓ + γ c_ℓ − δ u_ℓ − ε k_ℓ`.
+  - *O quê*: `Leaf`, `SheddingMode`, `run_shedding_experiment`, `mean_critical_preserved_uniform`, `abscission_pressure`; folhas críticas de alto valor (poupadas pelo descarte adaptativo).
+  - *Critério de aceitação*: adaptativo preserva ≥ 0.8 das funções críticas; uniforme ≤ 0.6 em média (200 sementes); perda integral adaptativa < 0.5 × uniforme; saturação detectada.
+  - *Testes*: 5 (todos ok). `cargo test -p sylva-leaf` → 5/5.
+
+- [x] **P0.H.2** — `sylva-mycelium`: separação de escalas temporais (H5, E5)
+  - *Conceito*: Rinaldi & Scheffer 2000 (bifurcação lenta-rápida).
+  - *O quê*: `simulate_timescale(ε)`, `compare_epsilons`; métricas: amplitude de baixa frequência, tempo de convergência, desvio-padrão da capacidade, taxa de reorganização.
+  - *Critério de aceitação*: amplitude(ε=0.01) < 0.5 × amplitude(ε=1.0); convergência não pior que 1.7×; dispersão menor com micélio lento.
+  - *Testes*: 5 (todos ok). `cargo test -p sylva-mycelium` → 5/5.
+
+- [x] **P0.H.3** — `sylva-resilience`: diversidade × independência de falhas (H1 restrita e H1b, E2)
+  - *Conceito*: May 1972; Ives & Carpenter 2007; Knight & Leveson 1986.
+  - *O quê*: `run_diversity_resilience(D, ρ)`, `diversity_sweep`, `mean_resilience_by_diversity`; métricas: correlação média, falhas simultâneas, T_recuperação.
+  - *Critério de aceitação*: correlação monotônica com ρ; diversidade ajuda quando independente (ρ<0.3) e não ajuda quando correlacionado (ρ>0.7); varredura não-monotônica com ótimo intermediário.
+  - *Testes*: 6 (todos ok). `cargo test -p sylva-resilience` → 6/6.

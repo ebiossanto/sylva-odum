@@ -9,6 +9,9 @@ members = [
     "crates/sylva-species",
     "crates/sylva-runtime",
     "crates/sylva-task",
+    "crates/sylva-leaf",
+    "crates/sylva-mycelium",
+    "crates/sylva-resilience",
     # Fases 4-11: crates serão adicionados conforme implementados
 ]
 resolver = "2"

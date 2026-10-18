@@ -177,6 +177,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "sylva-leaf"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "sylva-domain",
+]
+
+[[package]]
+name = "sylva-mycelium"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "sylva-resilience"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "sylva-resource"
 version = "0.1.0"
 dependencies = [

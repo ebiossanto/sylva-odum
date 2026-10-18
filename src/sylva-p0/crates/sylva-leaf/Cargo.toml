@@ -1,0 +1,8 @@
+[package]
+name = "sylva-leaf"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+sylva-domain = { path = "../sylva-domain" }
